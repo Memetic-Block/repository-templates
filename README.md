@@ -1,0 +1,77 @@
+# Repository Template — NestJS + HTMX on Bun
+
+Bare-bones template for the usual Memetic Block stack:
+
+- **Backend** — [apps/backend](apps/backend/): NestJS (TypeScript) on the Bun runtime, with BullMQ + Redis and TypeORM + Postgres wired in (both removable, see below).
+- **Frontend** — [apps/frontend](apps/frontend/): HTMX pages written as JSX templates, pre-rendered to static HTML at build time by [build.ts](apps/frontend/build.ts) (no framework, zero runtime deps), served by nginx in production.
+- **CI** — [.forgejo/workflows/ci.yaml](.forgejo/workflows/ci.yaml): Forgejo Actions workflow that tests both apps and publishes two Docker images to the Forgejo container registry.
+
+Use it on Forgejo via *New repository → Template*, or branch/tag this repo for stack variants.
+
+## Local development
+
+Requires [Bun](https://bun.sh) and Docker or Podman (for Redis/Postgres).
+
+```sh
+docker compose up -d        # or: podman compose up -d
+cp .env.example .env
+bun install
+bun run dev:backend         # NestJS with watch on :3000
+bun run dev:frontend        # static build + dev server on :8080, proxies /api → :3000
+```
+
+Open http://localhost:8080 — the **Greet** button fetches an HTML fragment from the backend via HTMX.
+
+Run all tests with `bun test`.
+
+## Removing Redis (BullMQ) or Postgres (TypeORM)
+
+The integrations are isolated so a new project can strip what it doesn't need:
+
+| To remove   | Delete                                                | Then |
+| ----------- | ----------------------------------------------------- | ---- |
+| Redis/BullMQ | [apps/backend/src/queue/](apps/backend/src/queue/)   | Drop `QueueModule` from [app.module.ts](apps/backend/src/app.module.ts); remove `@nestjs/bullmq` + `bullmq` from [apps/backend/package.json](apps/backend/package.json); remove the `redis` service from [compose.yaml](compose.yaml) and `REDIS_*` from [.env.example](.env.example) |
+| Postgres/TypeORM | [apps/backend/src/database/](apps/backend/src/database/) | Drop `DatabaseModule` from [app.module.ts](apps/backend/src/app.module.ts); remove `@nestjs/typeorm`, `typeorm` + `pg` from [apps/backend/package.json](apps/backend/package.json); remove the `postgres` service from [compose.yaml](compose.yaml) and `POSTGRES_*` from [.env.example](.env.example) |
+
+Note: the database module uses `synchronize: true` outside production. Real projects should switch to migrations.
+
+## Docker images
+
+Both Dockerfiles build from the **repository root**:
+
+```sh
+docker build -f apps/backend/Dockerfile  -t backend .
+docker build -f apps/frontend/Dockerfile -t frontend .
+```
+
+- Backend: `oven/bun:1`, runs the TypeScript sources directly, listens on `$PORT` (default 3000), healthcheck on `/healthz`.
+- Frontend: build stage pre-renders to `dist/`, final stage is `nginx:1-alpine` on port 80.
+
+## CI / publishing
+
+The workflow runs on the `debian-bookworm` runner (which must provide a Docker daemon and outbound network access to fetch actions).
+
+- Every push: `bun install`, `bun test`, frontend smoke build.
+- Pushes to the default branch and `v*` tags additionally publish images to the Forgejo registry:
+  - `git.memeticblock.net/<owner>/<repo>-backend`
+  - `git.memeticblock.net/<owner>/<repo>-frontend`
+  - Tagged `latest` + short commit SHA on the default branch, and the semver version on `v*` tags.
+
+Required repository secrets:
+
+| Secret | Value |
+| ------ | ----- |
+| `REGISTRY_USERNAME` | Forgejo user (or org) that owns the packages |
+| `REGISTRY_TOKEN` | Forgejo access token with `package:write` scope |
+
+## Layout
+
+```
+├── package.json                bun workspaces (apps/*), root scripts
+├── tsconfig.base.json          shared strict TS config
+├── compose.yaml                local dev backing services (redis, postgres)
+├── .forgejo/workflows/ci.yaml  test + publish images
+└── apps/
+    ├── backend/                NestJS API (HTMX fragments under /api)
+    └── frontend/               JSX → static HTML, nginx image
+```
