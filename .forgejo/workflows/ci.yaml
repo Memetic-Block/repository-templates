@@ -7,6 +7,7 @@ on:
 
 env:
   REGISTRY: git.memeticblock.net
+  ORG: memetic-block
 
 jobs:
   test:
@@ -48,7 +49,7 @@ jobs:
         id: meta-backend
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ github.repository }}-backend
+          images: ${{ env.REGISTRY }}/${{ env.ORG }}/${{ github.repository }}-backend
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short
@@ -67,7 +68,7 @@ jobs:
         id: meta-frontend
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ github.repository }}-frontend
+          images: ${{ env.REGISTRY }}/${{ env.ORG }}/${{ github.repository }}-frontend
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short
