@@ -61,7 +61,6 @@ Required repository secrets:
 
 | Secret | Value |
 | ------ | ----- |
-| `REGISTRY_USERNAME` | Forgejo user (or org) that owns the packages |
 | `REGISTRY_TOKEN` | Forgejo access token with `package:write` scope |
 
 ## Layout
