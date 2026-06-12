@@ -3,7 +3,7 @@
 Bare-bones template for the usual Memetic Block stack:
 
 - **Backend** — [apps/backend](apps/backend/): NestJS (TypeScript) on the Bun runtime, with BullMQ + Redis and TypeORM + Postgres wired in (both removable, see below).
-- **Frontend** — [apps/frontend](apps/frontend/): HTMX pages written as JSX templates, pre-rendered to static HTML at build time by [build.ts](apps/frontend/build.ts) (no framework, zero runtime deps), served by nginx in production.
+- **Frontend** — [apps/frontend](apps/frontend/): HTMX pages written as JSX templates, pre-rendered to static HTML at build time by [build.ts](apps/frontend/build.ts) (no framework, zero runtime deps), styled with Tailwind CSS (compiled at build time from [src/styles.css](apps/frontend/src/styles.css)), served by nginx in production.
 - **CI** — [.forgejo/workflows/ci.yaml](.forgejo/workflows/ci.yaml): Forgejo Actions workflow that tests both apps and publishes two Docker images to the Forgejo container registry.
 
 Use it on Forgejo via *New repository → Template*, or branch/tag this repo for stack variants.

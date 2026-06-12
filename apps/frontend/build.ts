@@ -31,7 +31,23 @@ export async function buildAll(): Promise<string[]> {
   }
 
   await cp(publicDir, distDir, { recursive: true });
+  await buildStyles();
   return written;
+}
+
+// Compiles src/styles.css with Tailwind. Run from this directory so
+// Tailwind's automatic class detection scans the app sources.
+async function buildStyles(): Promise<void> {
+  const proc = Bun.spawn(
+    [
+      process.execPath, 'x', '@tailwindcss/cli',
+      '-i', join(root, 'src', 'styles.css'),
+      '-o', join(distDir, 'styles.css'),
+      '--minify',
+    ],
+    { cwd: root, stdout: 'inherit', stderr: 'inherit' },
+  );
+  if ((await proc.exited) !== 0) throw new Error('tailwind build failed');
 }
 
 function watchAndRebuild() {

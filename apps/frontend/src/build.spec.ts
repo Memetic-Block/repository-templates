@@ -14,5 +14,9 @@ describe('static build', () => {
     expect(index).toContain('htmx.min.js');
 
     expect(await Bun.file(join(distDir, 'htmx.min.js')).exists()).toBe(true);
+
+    // Tailwind compiled and picked up classes used in the pages.
+    const styles = await Bun.file(join(distDir, 'styles.css')).text();
+    expect(styles).toContain('.mx-auto');
   });
 });
