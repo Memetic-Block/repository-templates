@@ -20,7 +20,7 @@ bun run dev:backend         # NestJS with watch on :3000
 bun run dev:frontend        # static build + dev server on :8080, proxies /api → :3000
 ```
 
-Open http://localhost:8080 — the **Greet** button fetches an HTML fragment from the backend via HTMX.
+Open http://localhost:8080 — the page wires up three HTMX demos against the backend: **Greet** fetches an HTML fragment, the **Database** form adds and lists rows via TypeORM/Postgres, and **Enqueue job** pushes a BullMQ job to Redis (watch the backend logs for the processor output).
 
 Run all tests with `bun test`.
 
@@ -33,7 +33,7 @@ The integrations are isolated so a new project can strip what it doesn't need:
 | Redis/BullMQ | [apps/backend/src/queue/](apps/backend/src/queue/)   | Drop `QueueModule` from [app.module.ts](apps/backend/src/app.module.ts); remove `@nestjs/bullmq` + `bullmq` from [apps/backend/package.json](apps/backend/package.json); remove the `redis` service from [compose.yaml](compose.yaml) and `REDIS_*` from [.env.example](.env.example) |
 | Postgres/TypeORM | [apps/backend/src/database/](apps/backend/src/database/) | Drop `DatabaseModule` from [app.module.ts](apps/backend/src/app.module.ts); remove `@nestjs/typeorm`, `typeorm` + `pg` from [apps/backend/package.json](apps/backend/package.json); remove the `postgres` service from [compose.yaml](compose.yaml) and `POSTGRES_*` from [.env.example](.env.example) |
 
-Note: the database module uses `synchronize: true` outside production. Real projects should switch to migrations.
+Note: the database module auto-creates the schema from entities (`synchronize`) outside production, and the full-stack compose enables it explicitly via `DB_SYNCHRONIZE=true` so the demo runs without migrations. Real projects should turn this off and switch to migrations.
 
 ## Docker images
 

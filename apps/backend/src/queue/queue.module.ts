@@ -2,6 +2,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EXAMPLE_QUEUE, ExampleProcessor } from './example.processor';
+import { QueueController } from './queue.controller';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { EXAMPLE_QUEUE, ExampleProcessor } from './example.processor';
     }),
     BullModule.registerQueue({ name: EXAMPLE_QUEUE }),
   ],
+  controllers: [QueueController],
   providers: [ExampleProcessor],
   exports: [BullModule],
 })
