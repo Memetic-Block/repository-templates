@@ -4,7 +4,12 @@
   "scripts": {
     "dev": "bun --watch src/main.ts",
     "start": "bun src/main.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "typeorm": "bun ./node_modules/typeorm/cli.js -d src/database/data-source.ts",
+    "migration:generate": "bun run typeorm migration:generate",
+    "migration:run": "bun run typeorm migration:run",
+    "migration:revert": "bun run typeorm migration:revert",
+    "migration:show": "bun run typeorm migration:show"
   },
   "dependencies": {
     "@nestjs/bullmq": "^11.0.2",

@@ -33,7 +33,34 @@ The integrations are isolated so a new project can strip what it doesn't need:
 | Redis/BullMQ | [apps/backend/src/queue/](apps/backend/src/queue/)   | Drop `QueueModule` from [app.module.ts](apps/backend/src/app.module.ts); remove `@nestjs/bullmq` + `bullmq` from [apps/backend/package.json](apps/backend/package.json); remove the `redis` service from [compose.yaml](compose.yaml) and `REDIS_*` from [.env.example](.env.example) |
 | Postgres/TypeORM | [apps/backend/src/database/](apps/backend/src/database/) | Drop `DatabaseModule` from [app.module.ts](apps/backend/src/app.module.ts); remove `@nestjs/typeorm`, `typeorm` + `pg` from [apps/backend/package.json](apps/backend/package.json); remove the `postgres` service from [compose.yaml](compose.yaml) and `POSTGRES_*` from [.env.example](.env.example) |
 
-Note: the database module auto-creates the schema from entities (`synchronize`) outside production, and the full-stack compose enables it explicitly via `DB_SYNCHRONIZE=true` so the demo runs without migrations. Real projects should turn this off and switch to migrations.
+Note: the database module auto-creates the schema from entities (`synchronize`) outside production, and the full-stack compose enables it explicitly via `DB_SYNCHRONIZE=true` so the demo runs without migrations. Real projects should turn this off and switch to migrations (see below).
+
+## Database migrations
+
+In stage/live, `synchronize` is **off** (it's only on outside production or when `DB_SYNCHRONIZE=true`), so schema changes are applied through TypeORM migrations instead.
+
+The connection is defined once in [typeorm.config.ts](apps/backend/src/database/typeorm.config.ts) and shared by both the running app and the migration CLI ([data-source.ts](apps/backend/src/database/data-source.ts)), so they can't drift. Migrations live in [apps/backend/src/database/migrations/](apps/backend/src/database/migrations/).
+
+Run these from `apps/backend` (Bun auto-loads `.env`, so they target the same database as the app):
+
+```bash
+# after changing an entity — diffs entities against the DB and writes a migration
+bun run migration:generate src/database/migrations/<DescriptiveName>
+
+# apply / roll back / inspect
+bun run migration:run
+bun run migration:revert
+bun run migration:show
+```
+
+`migration:generate` needs the database reachable (it diffs the live schema), so have the `postgres` service up first.
+
+**Applying migrations on deploy.** Two options:
+
+- **Dedicated step (recommended for multi-replica):** run `bun run migration:run` as a one-off job/init container before rolling out the new app version, so exactly one process migrates.
+- **On boot (simple, single-instance):** set `DB_MIGRATIONS_RUN=true` and the app runs pending migrations during startup.
+
+The container image includes `typeorm` and the migration files, so `bun run migration:run` works inside it.
 
 ## Docker images
 
